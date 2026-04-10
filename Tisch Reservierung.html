@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurant Reservierung</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5F0E8; --dark: #1A1410; --gold: #C9A84C; --gold-light: #E8D5A3;
+    --warm-gray: #8C8070; --surface: #FEFCF8; --border: #E0D8C8;
+    --shadow: rgba(26,20,16,0.12); --success: #3D7A5E; --danger: #8B2D2D;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--dark); min-height: 100vh; }
+
+  /* LOADING SCREEN */
+  #loading-screen {
+    position: fixed; inset: 0; background: var(--dark);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 999; transition: opacity 0.5s;
+  }
+  #loading-screen .logo-big { font-family: 'Playfair Display', serif; font-size: 2.5rem; color: var(--gold); margin-bottom: 1rem; }
+  #loading-screen .logo-big span { color: white; font-style: italic; }
+  #loading-screen p { color: rgba(255,255,255,0.5); font-size: 0.9rem; }
+  .spinner { width: 36px; height: 36px; border: 3px solid rgba(201,168,76,0.3); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 1rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  header {
+    background: var(--dark); color: var(--cream); padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 70px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 20px var(--shadow);
+  }
+  .logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--gold); letter-spacing: 0.05em; }
+  .logo span { color: var(--cream); font-style: italic; }
+  .header-right { display: flex; align-items: center; gap: 1rem; }
+  .sync-indicator { font-size: 0.75rem; color: rgba(255,255,255,0.4); display: flex; align-items: center; gap: 0.4rem; }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .sync-dot.offline { background: #888; animation: none; }
+
+  nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .nav-btn {
+    background: none; border: 1px solid transparent; color: var(--cream);
+    padding: 0.45rem 1rem; border-radius: 6px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.8rem; font-weight: 500;
+    letter-spacing: 0.04em; text-transform: uppercase; transition: all 0.2s; opacity: 0.7;
+  }
+  .nav-btn:hover { opacity: 1; border-color: var(--gold); color: var(--gold); }
+  .nav-btn.active { opacity: 1; background: var(--gold); color: var(--dark); border-color: var(--gold); }
+
+  main { max-width: 1500px; margin: 0 auto; padding: 2rem; }
+  .view { display: none; }
+  .view.active { display: block; }
+  h1 { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 400; margin-bottom: 2rem; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 12px var(--shadow); margin-bottom: 1.5rem; }
+  .panel-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; margin-bottom: 1.2rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.5rem; }
+
+  label { display: block; font-size: 0.78rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warm-gray); margin-bottom: 0.4rem; }
+  input[type="text"], input[type="number"], select { width: 100%; background: var(--cream); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.9rem; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; color: var(--dark); outline: none; transition: border-color 0.2s; margin-bottom: 1rem; }
+  input:focus, select:focus { border-color: var(--gold); }
+
+  .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.65rem 1.3rem; border-radius: 8px; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; }
+  .btn-primary { background: var(--gold); color: var(--dark); }
+  .btn-primary:hover { background: #B8962E; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: #7A2525; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--warm-gray); }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-success { background: var(--success); color: white; }
+  .btn-success:hover { background: #2D6047; }
+  .btn-sm { padding: 0.35rem 0.8rem; font-size: 0.8rem; }
+
+  .setup-grid { display: grid; grid-template-columns: 360px 1fr; gap: 2rem; }
+
+  .hours-grid { display: grid; gap: 0.5rem; }
+  .day-row { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0.8rem; background: var(--cream); border: 1px solid var(--border); border-radius: 8px; flex-wrap: wrap; }
+  .day-row.closed { opacity: 0.45; }
+  .day-name-label { width: 90px; font-weight: 500; font-size: 0.9rem; }
+  .slot-toggle { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; font-size: 0.85rem; user-select: none; }
+  .slot-toggle input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; accent-color: var(--gold); }
+  .closed-label { margin-left: auto; font-size: 0.75rem; color: var(--warm-gray); font-style: italic; }
+
+  .rooms-list { display: flex; flex-direction: column; gap: 0.8rem; }
+  .room-card { background: var(--cream); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .room-header { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 1rem; background: var(--surface); }
+  .room-name { font-family: 'Playfair Display', serif; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+  .room-badge { font-family: 'DM Sans', sans-serif; font-size: 0.72rem; background: var(--gold-light); color: var(--dark); padding: 0.15rem 0.5rem; border-radius: 20px; font-weight: 500; }
+  .room-body { padding: 0.8rem 1rem; border-top: 1px solid var(--border); }
+  .tables-grid-setup { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.8rem; }
+  .table-chip { display: flex; align-items: center; gap: 0.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+  .table-chip .t-name { flex: 1; }
+  .table-chip .t-seats { color: var(--warm-gray); font-size: 0.8rem; }
+  .table-chip .remove-table { background: none; border: none; cursor: pointer; color: var(--warm-gray); font-size: 0.9rem; padding: 0; transition: color 0.2s; }
+  .table-chip .remove-table:hover { color: var(--danger); }
+  .add-table-row { display: flex; gap: 0.4rem; align-items: center; }
+  .add-table-row input { margin-bottom: 0; }
+  .add-table-row .input-name { flex: 2; }
+  .add-table-row .input-seats { flex: 1; min-width: 70px; }
+
+  .week-controls { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .week-display { font-family: 'Playfair Display', serif; font-size: 1.4rem; flex: 1; }
+  .week-display small { font-family: 'DM Sans', sans-serif; font-size: 0.85rem; color: var(--warm-gray); font-weight: 400; margin-left: 0.5rem; }
+
+  .view-toggle { display: flex; gap: 0.4rem; margin-bottom: 1.2rem; flex-wrap: wrap; align-items: center; }
+  .view-toggle span { font-size: 0.8rem; color: var(--warm-gray); margin-right: 0.4rem; }
+  .vtoggle-btn { padding: 0.4rem 1rem; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); cursor: pointer; font-size: 0.82rem; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .vtoggle-btn.active { background: var(--dark); color: var(--cream); border-color: var(--dark); }
+
+  .room-filter { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .filter-btn { padding: 0.4rem 1rem; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); cursor: pointer; font-size: 0.82rem; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .filter-btn.active { background: var(--dark); color: var(--cream); border-color: var(--dark); }
+
+  .week-grid { overflow-x: auto; }
+  .week-table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 400px; }
+  .week-table th { background: var(--dark); color: var(--cream); padding: 0.9rem 0.7rem; font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; position: sticky; top: 0; z-index: 10; }
+  .week-table th:first-child { text-align: left; padding-left: 1rem; width: 160px; }
+  .week-table th .day-name { font-size: 0.9rem; font-weight: 600; color: var(--gold); }
+  .week-table th .day-date { font-size: 0.72rem; opacity: 0.6; margin-top: 0.1rem; }
+  .week-table td { border: 1px solid var(--border); vertical-align: top; padding: 0; background: var(--surface); }
+  .week-table td:first-child { background: var(--cream); padding: 0.6rem 0.8rem; border-left: none; }
+  .table-label { font-family: 'Playfair Display', serif; font-size: 0.9rem; }
+  .table-seats-badge { font-size: 0.72rem; color: var(--warm-gray); margin-top: 0.1rem; }
+
+  .slot-group { display: flex; flex-direction: column; height: 100%; }
+  .slot { flex: 1; padding: 0.4rem 0.5rem; cursor: pointer; transition: background 0.15s; min-height: 50px; display: flex; flex-direction: column; }
+  .slot + .slot { border-top: 1px dashed var(--border); }
+  .slot-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--warm-gray); font-weight: 500; margin-bottom: 0.2rem; }
+  .slot.free:hover { background: #F0EDE5; }
+  .slot.booked { background: linear-gradient(135deg, #EDF5F0, #E0F0E8); }
+  .slot.booked:hover { background: linear-gradient(135deg, #E0EDE8, #D0E8DA); }
+  .slot.today { background: #FFFBF0; }
+  .slot.today.booked { background: linear-gradient(135deg, #F5F3E0, #EDEABE); }
+
+  .reservation-pill { background: var(--success); color: white; border-radius: 6px; padding: 0.2rem 0.5rem; font-size: 0.75rem; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; }
+  .res-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res-pax { opacity: 0.85; font-size: 0.7rem; }
+  .room-separator td { background: var(--dark) !important; color: var(--gold); font-family: 'Playfair Display', serif; font-size: 0.85rem; padding: 0.4rem 1rem !important; border: none !important; }
+
+  /* Overview */
+  .summary-bar { background: var(--dark); color: var(--cream); border-radius: 12px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; display: flex; gap: 2rem; flex-wrap: wrap; align-items: center; }
+  .summary-item { text-align: center; }
+  .summary-num { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--gold); line-height: 1; }
+  .summary-label { font-size: 0.75rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.2rem; }
+  .overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+  .room-overview-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px var(--shadow); }
+  .room-ov-header { padding: 0.9rem 1.2rem; color: white; display: flex; align-items: center; gap: 0.6rem; }
+  .room-ov-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; flex: 1; }
+  .room-ov-total { font-size: 0.8rem; opacity: 0.9; }
+  .room-ov-body { padding: 0.8rem; }
+  .table-ov-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.7rem; border-radius: 8px; margin-bottom: 0.4rem; border: 1px solid var(--border); background: var(--cream); }
+  .table-ov-info { flex: 1; }
+  .table-ov-name { font-weight: 500; font-size: 0.9rem; }
+  .table-ov-seats { font-size: 0.78rem; color: var(--warm-gray); }
+  .seats-visual { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 0.3rem; }
+  .seat-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold-light); border: 1px solid var(--gold); display: inline-block; }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(26,20,16,0.6); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 16px; padding: 2rem; width: 90%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: slideUp 0.25s ease; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 0.3rem; }
+  .modal-subtitle { font-size: 0.82rem; color: var(--warm-gray); margin-bottom: 1.5rem; }
+  .modal-actions { display: flex; gap: 0.7rem; justify-content: flex-end; margin-top: 1.5rem; }
+
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--warm-gray); }
+  .empty-state .big-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .empty-state h3 { font-family: 'Playfair Display', serif; font-weight: 400; margin-bottom: 0.5rem; }
+
+  .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--dark); color: var(--cream); padding: 0.8rem 1.3rem; border-radius: 10px; font-size: 0.85rem; z-index: 300; transform: translateY(100px); opacity: 0; transition: all 0.3s; border-left: 3px solid var(--gold); }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 768px) {
+    main { padding: 1rem; }
+    .setup-grid { grid-template-columns: 1fr; }
+    header { padding: 0 1rem; }
+    .logo { font-size: 1.1rem; }
+    nav { gap: 0.2rem; }
+    .nav-btn { padding: 0.35rem 0.6rem; font-size: 0.72rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading-screen">
+  <div class="logo-big">La <span>Réserve</span></div>
+  <div class="spinner"></div>
+  <p>Verbinde mit Datenbank…</p>
+</div>
+
+<header>
+  <div class="logo">La <span>Réserve</span></div>
+  <div class="header-right">
+    <div class="sync-indicator">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">Verbunden</span>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="showView('setup',this)">⚙ Einrichtung</button>
+      <button class="nav-btn" onclick="showView('week',this)">📅 Wochenplan</button>
+      <button class="nav-btn" onclick="showView('overview',this)">🗺 Raumübersicht</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- SETUP -->
+  <div class="view active" id="view-setup">
+    <h1>Einrichtung</h1>
+    <div class="setup-grid">
+      <div>
+        <div class="panel">
+          <div class="panel-title">🕐 Öffnungszeiten</div>
+          <div class="hours-grid" id="hours-grid"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">🏛 Neues Zimmer</div>
+          <label>Zimmername</label>
+          <input type="text" id="new-room-name" placeholder="z.B. Terrasse, Salon…">
+          <label>Farbe</label>
+          <select id="new-room-color">
+            <option value="#C9A84C">Gold</option>
+            <option value="#6B2737">Bordeaux</option>
+            <option value="#3D7A5E">Smaragd</option>
+            <option value="#4A6B8A">Saphir</option>
+            <option value="#7A5C8A">Lavendel</option>
+          </select>
+          <button class="btn btn-primary" style="width:100%" onclick="addRoom()">＋ Zimmer hinzufügen</button>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="panel-title">🍽 Zimmer & Tische</div>
+          <div class="rooms-list" id="rooms-list">
+            <div class="empty-state"><div class="big-icon">🏡</div><h3>Noch keine Zimmer</h3><p>Füge dein erstes Zimmer hinzu</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEEK -->
+  <div class="view" id="view-week">
+    <div class="week-controls">
+      <button class="btn btn-ghost" onclick="changeWeek(-1)">← Vorwoche</button>
+      <div class="week-display" id="week-display">KW –</div>
+      <button class="btn btn-ghost" onclick="changeWeek(1)">Nächste Woche →</button>
+      <button class="btn btn-ghost" onclick="goToCurrentWeek()">Heute</button>
+    </div>
+    <div class="view-toggle">
+      <span>Ansicht:</span>
+      <button class="vtoggle-btn active" onclick="setWeekView('room',this)">Nach Zimmer</button>
+      <button class="vtoggle-btn" onclick="setWeekView('all',this)">Alle Tische</button>
+    </div>
+    <div class="room-filter" id="room-filter"></div>
+    <div class="week-grid"><div id="week-content"></div></div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="view" id="view-overview">
+    <h1>Raumübersicht</h1>
+    <div id="overview-content"></div>
+  </div>
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Reservierung</div>
+    <div class="modal-subtitle" id="modal-subtitle"></div>
+    <label>Name des Gastes</label>
+    <input type="text" id="res-name" placeholder="z.B. Familie Müller">
+    <label>Personenanzahl</label>
+    <input type="number" id="res-pax" min="1" max="50" value="2">
+    <label>Telefon (optional)</label>
+    <input type="text" id="res-phone" placeholder="+43 664 …">
+    <label>Notiz (optional)</label>
+    <input type="text" id="res-note" placeholder="Geburtstag, Allergie…">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
+      <button class="btn btn-danger btn-sm" id="modal-delete" style="display:none" onclick="deleteReservation()">Löschen</button>
+      <button class="btn btn-success" onclick="saveReservation()">Speichern</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, getDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC8haQiMq0VvIKxdlcPR4WCIarPIZoukM0",
+  authDomain: "reservierung-9e385.firebaseapp.com",
+  projectId: "reservierung-9e385",
+  storageBucket: "reservierung-9e385.firebasestorage.app",
+  messagingSenderId: "314388602044",
+  appId: "1:314388602044:web:53b7718c92450ae642c4b9"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+const DOC = doc(db, "restaurant", "main");
+
+// ===== STATE =====
+let state = {
+  rooms: [],
+  reservations: {},
+  openDays:  [false,false,false,true,true,true,true],
+  openSlots: [
+    {mittag:true,abend:true},{mittag:true,abend:true},{mittag:true,abend:true},
+    {mittag:false,abend:true},{mittag:false,abend:true},
+    {mittag:true,abend:true},{mittag:true,abend:true}
+  ]
+};
+
+let currentWeekOffset = 0;
+let activeRoomFilter  = 'all';
+let weekViewMode      = 'room';
+let pendingSlot       = null;
+let saving            = false;
+
+const DAYS_SHORT = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+const DAYS_LONG  = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+
+// ===== FIREBASE SYNC =====
+async function save() {
+  saving = true;
+  try {
+    await setDoc(DOC, state);
+  } catch(e) {
+    showToast('⚠ Speichern fehlgeschlagen: ' + e.message);
+  }
+  saving = false;
+}
+
+// Real-time listener
+onSnapshot(DOC, (snap) => {
+  if (saving) return; // ignore our own writes echoing back
+  if (snap.exists()) {
+    const data = snap.data();
+    state = { ...state, ...data };
+    // Re-render current view
+    renderHoursGrid();
+    renderRooms();
+    const activeView = document.querySelector('.view.active')?.id;
+    if (activeView === 'view-week') renderWeek();
+    if (activeView === 'view-overview') renderOverview();
+  }
+  // Hide loading
+  const ls = document.getElementById('loading-screen');
+  ls.style.opacity = '0';
+  setTimeout(() => ls.style.display = 'none', 500);
+  setSyncStatus(true);
+}, (err) => {
+  setSyncStatus(false);
+  document.getElementById('loading-screen').style.display = 'none';
+  showToast('⚠ Verbindungsfehler: ' + err.message);
+});
+
+function setSyncStatus(online) {
+  document.getElementById('sync-dot').className = 'sync-dot' + (online ? '' : ' offline');
+  document.getElementById('sync-label').textContent = online ? 'Verbunden' : 'Offline';
+}
+
+// ===== VIEWS =====
+window.showView = function(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'week') renderWeek();
+  if (name === 'overview') renderOverview();
+};
+
+// ===== OPENING HOURS =====
+window.toggleDay = function(i, val) { state.openDays[i] = val; save(); renderHoursGrid(); };
+window.toggleSlot = function(i, slot, val) {
+  state.openSlots[i][slot] = val;
+  if (!state.openSlots[i].mittag && !state.openSlots[i].abend) {
+    state.openSlots[i][slot] = true;
+    showToast('Mindestens ein Service muss aktiv sein');
+  }
+  save(); renderHoursGrid();
+};
+
+function renderHoursGrid() {
+  document.getElementById('hours-grid').innerHTML = DAYS_LONG.map((day, i) => {
+    const open = state.openDays[i], s = state.openSlots[i];
+    return `<div class="day-row ${open?'':'closed'}">
+      <div class="day-name-label">${day}</div>
+      <label class="slot-toggle"><input type="checkbox" ${open?'checked':''} onchange="toggleDay(${i},this.checked)"> Geöffnet</label>
+      ${open ? `
+        <label class="slot-toggle"><input type="checkbox" ${s.mittag?'checked':''} onchange="toggleSlot(${i},'mittag',this.checked)"> ☀ Mittag</label>
+        <label class="slot-toggle"><input type="checkbox" ${s.abend?'checked':''} onchange="toggleSlot(${i},'abend',this.checked)"> 🌙 Abend</label>
+      ` : `<span class="closed-label">Geschlossen</span>`}
+    </div>`;
+  }).join('');
+}
+
+// ===== ROOMS =====
+window.addRoom = function() {
+  const name = document.getElementById('new-room-name').value.trim();
+  const color = document.getElementById('new-room-color').value;
+  if (!name) return showToast('Bitte einen Zimmernamen eingeben');
+  state.rooms.push({ id: Date.now().toString(), name, color, tables: [] });
+  save(); document.getElementById('new-room-name').value = ''; renderRooms();
+  showToast('Zimmer „' + name + '" hinzugefügt');
+};
+
+window.removeRoom = function(id) {
+  if (!confirm('Zimmer wirklich löschen?')) return;
+  state.rooms = state.rooms.filter(r => r.id !== id);
+  save(); renderRooms();
+};
+
+window.addTable = function(roomId) {
+  const nameEl  = document.getElementById('table-input-name-' + roomId);
+  const seatsEl = document.getElementById('table-input-seats-' + roomId);
+  const name = nameEl.value.trim(), seats = parseInt(seatsEl.value) || 2;
+  if (!name) return;
+  const room = state.rooms.find(r => r.id === roomId);
+  if (room.tables.find(t => t.name === name)) return showToast('Tisch existiert bereits');
+  room.tables.push({ id: roomId + '_' + Date.now(), name, seats });
+  save(); nameEl.value = ''; seatsEl.value = '2'; renderRooms();
+};
+
+window.removeTable = function(roomId, tableId) {
+  state.rooms.find(r => r.id === roomId).tables = state.rooms.find(r => r.id === roomId).tables.filter(t => t.id !== tableId);
+  save(); renderRooms();
+};
+
+function renderRooms() {
+  const list = document.getElementById('rooms-list');
+  if (!state.rooms.length) {
+    list.innerHTML = `<div class="empty-state"><div class="big-icon">🏡</div><h3>Noch keine Zimmer</h3><p>Füge dein erstes Zimmer hinzu</p></div>`;
+    return;
+  }
+  list.innerHTML = state.rooms.map(room => `
+    <div class="room-card">
+      <div class="room-header">
+        <div class="room-name"><span style="color:${room.color}">■</span> ${room.name}
+          <span class="room-badge">${room.tables.length} Tisch${room.tables.length!==1?'e':''}</span>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="removeRoom('${room.id}')">✕</button>
+      </div>
+      <div class="room-body">
+        <div class="tables-grid-setup">
+          ${room.tables.map(t => `<div class="table-chip"><span>🍽</span><span class="t-name">${t.name}</span><span class="t-seats">👤 ${t.seats||'?'} Plätze</span>
+            <button class="remove-table" onclick="removeTable('${room.id}','${t.id}')">✕</button></div>`).join('')}
+          ${!room.tables.length ? '<span style="font-size:0.8rem;color:var(--warm-gray)">Noch keine Tische</span>' : ''}
+        </div>
+        <div class="add-table-row">
+          <input class="input-name" type="text" id="table-input-name-${room.id}" placeholder="Tischname"
+            onkeydown="if(event.key==='Enter') addTable('${room.id}')">
+          <input class="input-seats" type="number" id="table-input-seats-${room.id}" min="1" max="30" value="2" placeholder="Plätze">
+          <button class="btn btn-primary btn-sm" onclick="addTable('${room.id}')">＋</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ===== WEEK =====
+function getWeekDates(offset) {
+  const now = new Date(), day = now.getDay();
+  const mon = new Date(now);
+  mon.setDate(now.getDate() - (day===0?6:day-1) + offset*7); mon.setHours(0,0,0,0);
+  return Array.from({length:7},(_,i)=>{ const d=new Date(mon); d.setDate(mon.getDate()+i); return d; });
+}
+function formatDate(d) { return d.toISOString().slice(0,10); }
+function isToday(d) { return formatDate(d)===formatDate(new Date()); }
+function getKW(date) {
+  const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+  const dn=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-dn);
+  const ys=new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  return Math.ceil((((d-ys)/86400000)+1)/7);
+}
+window.goToCurrentWeek = () => { currentWeekOffset=0; renderWeek(); };
+window.changeWeek = dir => { currentWeekOffset+=dir; renderWeek(); };
+window.setWeekView = (mode, btn) => {
+  weekViewMode=mode;
+  document.querySelectorAll('.vtoggle-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('room-filter').style.display = mode==='room'?'':'none';
+  renderWeek();
+};
+window.setRoomFilter = id => { activeRoomFilter=id; renderWeek(); };
+
+function renderRoomFilter() {
+  document.getElementById('room-filter').innerHTML = [
+    `<button class="filter-btn ${activeRoomFilter==='all'?'active':''}" onclick="setRoomFilter('all')">Alle Zimmer</button>`,
+    ...state.rooms.map(r=>`<button class="filter-btn ${activeRoomFilter===r.id?'active':''}" onclick="setRoomFilter('${r.id}')"
+      style="${activeRoomFilter===r.id?'border-color:'+r.color+';background:'+r.color+'22':''}">
+      <span style="color:${r.color}">■</span> ${r.name}</button>`)
+  ].join('');
+}
+
+function renderWeek() {
+  renderRoomFilter();
+  const allDates = getWeekDates(currentWeekOffset);
+  const openIdx = allDates.map((_,i)=>state.openDays[i]?i:null).filter(i=>i!==null);
+  const dates = openIdx.map(i=>allDates[i]);
+  const kw = getKW(allDates[0]);
+  const from = allDates[0].toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit'});
+  const to   = allDates[6].toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric'});
+  document.getElementById('week-display').innerHTML = `KW ${kw} <small>${from} – ${to}</small>`;
+
+  const rooms = weekViewMode==='room' && activeRoomFilter!=='all'
+    ? state.rooms.filter(r=>r.id===activeRoomFilter) : state.rooms;
+  const allTables = rooms.flatMap(r=>r.tables.map(t=>({...t,roomId:r.id,roomName:r.name,roomColor:r.color})));
+
+  if (!allTables.length || !dates.length) {
+    document.getElementById('week-content').innerHTML=`<div class="empty-state"><div class="big-icon">🍽</div>
+      <h3>${!dates.length?'Keine Öffnungstage definiert':'Keine Tische vorhanden'}</h3><p>Gehe zur Einrichtung</p></div>`;
+    return;
+  }
+
+  let html = `<table class="week-table"><thead><tr><th>Tisch</th>
+    ${dates.map((d,idx)=>{const di=openIdx[idx];return `<th class="${isToday(d)?'col-today':''}">
+      <div class="day-name">${DAYS_SHORT[di]}</div>
+      <div class="day-date">${d.toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit'})}</div></th>`;}).join('')}
+  </tr></thead><tbody>`;
+
+  let lastRoom = null;
+  for (const table of allTables) {
+    if (weekViewMode==='room' && table.roomId!==lastRoom) {
+      lastRoom=table.roomId;
+      const room=state.rooms.find(r=>r.id===table.roomId);
+      html+=`<tr class="room-separator"><td colspan="${dates.length+1}" style="border-left:3px solid ${room.color}">■ ${room.name}</td></tr>`;
+    }
+    html+=`<tr><td><div class="table-label">🍽 ${table.name}</div><div class="table-seats-badge">👤 ${table.seats||'?'} Plätze</div></td>
+      ${dates.map((d,idx)=>{
+        const di=openIdx[idx], dateStr=formatDate(d);
+        const showM=state.openSlots[di].mittag, showA=state.openSlots[di].abend;
+        const mKey=`${table.id}|${dateStr}|mittag`, aKey=`${table.id}|${dateStr}|abend`;
+        const mRes=state.reservations[mKey], aRes=state.reservations[aKey];
+        const tc=isToday(d)?'today':'';
+        let slots='';
+        if(showM) slots+=`<div class="slot ${mRes?'booked':'free'} ${tc}" onclick="openModal('${table.id}','${dateStr}','mittag')">
+          <div class="slot-label">☀ Mittag</div>
+          ${mRes?`<div class="reservation-pill"><span class="res-name">${mRes.name}</span><span class="res-pax">×${mRes.pax}</span></div>`:''}
+        </div>`;
+        if(showA) slots+=`<div class="slot ${aRes?'booked':'free'} ${tc}" onclick="openModal('${table.id}','${dateStr}','abend')">
+          <div class="slot-label">🌙 Abend</div>
+          ${aRes?`<div class="reservation-pill"><span class="res-name">${aRes.name}</span><span class="res-pax">×${aRes.pax}</span></div>`:''}
+        </div>`;
+        return `<td><div class="slot-group">${slots}</div></td>`;
+      }).join('')}</tr>`;
+  }
+  html+='</tbody></table>';
+  document.getElementById('week-content').innerHTML=html;
+}
+
+// ===== OVERVIEW =====
+function renderOverview() {
+  const cont=document.getElementById('overview-content');
+  if (!state.rooms.length) { cont.innerHTML=`<div class="empty-state"><div class="big-icon">🏛</div><h3>Noch keine Zimmer</h3></div>`; return; }
+  const totalTables=state.rooms.reduce((s,r)=>s+r.tables.length,0);
+  const totalSeats=state.rooms.reduce((s,r)=>s+r.tables.reduce((ss,t)=>ss+(t.seats||0),0),0);
+  cont.innerHTML=`<div class="summary-bar">
+    <div class="summary-item"><div class="summary-num">${state.rooms.length}</div><div class="summary-label">Zimmer</div></div>
+    <div class="summary-item"><div class="summary-num">${totalTables}</div><div class="summary-label">Tische</div></div>
+    <div class="summary-item"><div class="summary-num">${totalSeats}</div><div class="summary-label">Gesamtplätze</div></div>
+  </div>
+  <div class="overview-grid">${state.rooms.map(room=>{
+    const rs=room.tables.reduce((s,t)=>s+(t.seats||0),0);
+    return `<div class="room-overview-card">
+      <div class="room-ov-header" style="background:${room.color}">
+        <div class="room-ov-title">🏛 ${room.name}</div>
+        <div class="room-ov-total">👤 ${rs} Plätze</div>
+      </div>
+      <div class="room-ov-body">${room.tables.length?room.tables.map(t=>`
+        <div class="table-ov-row">
+          <div>🍽</div>
+          <div class="table-ov-info">
+            <div class="table-ov-name">${t.name}</div>
+            <div class="table-ov-seats">👤 ${t.seats||'?'} Plätze</div>
+            <div class="seats-visual">${Array.from({length:t.seats||0},()=>`<span class="seat-dot"></span>`).join('')}</div>
+          </div>
+        </div>`).join(''):'<div style="color:var(--warm-gray);font-size:0.85rem;padding:0.5rem">Noch keine Tische</div>'}
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ===== MODAL =====
+window.openModal = function(tableId, date, slot) {
+  const key=`${tableId}|${date}|${slot}`;
+  const res=state.reservations[key];
+  const table=state.rooms.flatMap(r=>r.tables).find(t=>t.id===tableId);
+  const dateStr=new Date(date+'T12:00:00').toLocaleDateString('de-AT',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  const slotLabel=slot==='mittag'?'☀ Mittagservice':'🌙 Abendservice';
+  pendingSlot={tableId,date,slot,key};
+  document.getElementById('modal-title').textContent=`${table?.name||'Tisch'} – ${slotLabel}`;
+  document.getElementById('modal-subtitle').textContent=dateStr+(table?.seats?` · 👤 ${table.seats} Plätze`:'');
+  document.getElementById('res-name').value=res?.name||'';
+  document.getElementById('res-pax').value=res?.pax||2;
+  document.getElementById('res-phone').value=res?.phone||'';
+  document.getElementById('res-note').value=res?.note||'';
+  document.getElementById('modal-delete').style.display=res?'':'none';
+  document.getElementById('modal').classList.add('open');
+  setTimeout(()=>document.getElementById('res-name').focus(),100);
+};
+
+window.closeModal = () => { document.getElementById('modal').classList.remove('open'); pendingSlot=null; };
+
+window.saveReservation = function() {
+  const name=document.getElementById('res-name').value.trim();
+  if (!name) return showToast('Bitte einen Namen eingeben');
+  state.reservations[pendingSlot.key]={
+    name, pax:document.getElementById('res-pax').value||2,
+    phone:document.getElementById('res-phone').value.trim(),
+    note:document.getElementById('res-note').value.trim()
+  };
+  save(); closeModal(); renderWeek(); showToast('Reservierung gespeichert ✓');
+};
+
+window.deleteReservation = function() {
+  if (!confirm('Reservierung wirklich löschen?')) return;
+  delete state.reservations[pendingSlot.key];
+  save(); closeModal(); renderWeek(); showToast('Reservierung gelöscht');
+};
+
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeModal();
+  if(e.key==='Enter'&&document.getElementById('modal').classList.contains('open')) saveReservation();
+});
+
+// ===== TOAST =====
+let toastTimer;
+window.showToast = function(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2800);
+};
+
+// Initial render (before data loads)
+renderHoursGrid();
+renderRooms();
+</script>
+</body>
+</html>
