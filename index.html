@@ -255,6 +255,7 @@
     <nav class="desktop-nav">
       <button class="nav-btn" onclick="showView('setup',this)">⚙ Einrichtung</button>
       <button class="nav-btn active" onclick="showView('week',this)">📅 Wochenplan</button>
+
       <button class="nav-btn" onclick="showView('overview',this)">🗺 Raumübersicht</button>
     </nav>
     <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()">
@@ -597,7 +598,7 @@ function renderWeek() {
       const freeMittag = showM ? allT.filter(t=>!state.reservations[`${t.id}|${dateStr}|mittag`]).length : null;
       const freeAbend  = showA ? allT.filter(t=>!state.reservations[`${t.id}|${dateStr}|abend`]).length : null;
       const total = allT.length;
-      const mittagLabel = freeMittag !== null ? `<span class="${freeMittag===0?'full-count':'free-count'}">☀ ${freeMittag}/${total} frei</span>` : '';
+      const mittagLabel = freeMittag !== null ? `<span class="${freeMittag===0?'full-count':'free-count'}"><span style="color:#F5C842">☀</span> ${freeMittag}/${total} frei</span>` : '';
       const abendLabel  = freeAbend  !== null ? `<span class="${freeAbend===0?'full-count':'free-count'}">🌙 ${freeAbend}/${total} frei</span>` : '';
       return `<th class="${isToday(d)?'col-today':''}">
         <div class="day-name">${DAYS_SHORT[di]}</div>
@@ -623,7 +624,7 @@ function renderWeek() {
         const tc=isToday(d)?'today':'';
         let slots='';
         if(showM) slots+=`<div class="slot ${mRes?'booked':'free'} ${tc}" onclick="openModal('${table.id}','${dateStr}','mittag')">
-          <div class="slot-label">☀ Mittag</div>
+          <div class="slot-label"><span style="color:#F5C842">☀</span> Mittag</div>
           ${mRes?`<div class="reservation-pill"><span class="res-name">${mRes.name}</span><span class="res-pax">×${mRes.pax}</span></div>`:''}
         </div>`;
         if(showA) slots+=`<div class="slot ${aRes?'booked':'free'} ${tc}" onclick="openModal('${table.id}','${dateStr}','abend')">
