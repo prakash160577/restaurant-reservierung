@@ -35,9 +35,10 @@
   .logo span { color: var(--cream); font-style: italic; }
   .header-right { display: flex; align-items: center; gap: 1rem; }
   .sync-indicator { font-size: 0.75rem; color: rgba(255,255,255,0.4); display: flex; align-items: center; gap: 0.4rem; }
-  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: pulse 2s infinite; }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #888; animation: pulse 2s infinite; }
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
-  .sync-dot.offline { background: #888; animation: none; }
+  .sync-dot.online { background: #4CAF50; animation: none; opacity: 1; }
+  .sync-dot.offline { background: #888; animation: pulse 2s infinite; }
 
   nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .nav-btn {
@@ -359,13 +360,17 @@ onSnapshot(DOC, (snap) => {
   setSyncStatus(true);
 }, (err) => {
   setSyncStatus(false);
-  document.getElementById('loading-screen').style.display = 'none';
+  const ls = document.getElementById('loading-screen');
+  ls.style.opacity = '0';
+  setTimeout(() => ls.style.display = 'none', 500);
   showToast('⚠ Verbindungsfehler: ' + err.message);
 });
 
 function setSyncStatus(online) {
-  document.getElementById('sync-dot').className = 'sync-dot' + (online ? '' : ' offline');
-  document.getElementById('sync-label').textContent = online ? 'Verbunden' : 'Offline';
+  const dot = document.getElementById('sync-dot');
+  const label = document.getElementById('sync-label');
+  dot.className = 'sync-dot ' + (online ? 'online' : 'offline');
+  label.textContent = online ? 'Verbunden' : 'Offline';
 }
 
 // ===== VIEWS =====
