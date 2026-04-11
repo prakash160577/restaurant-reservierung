@@ -50,6 +50,24 @@
   .nav-btn:hover { opacity: 1; border-color: var(--gold); color: var(--gold); }
   .nav-btn.active { opacity: 1; background: var(--gold); color: var(--dark); border-color: var(--gold); }
 
+  /* MOBILE NAV */
+  .hamburger { display: none; background: none; border: none; cursor: pointer; padding: 0.4rem; flex-direction: column; gap: 5px; }
+  .hamburger span { display: block; width: 24px; height: 2px; background: var(--cream); border-radius: 2px; transition: all 0.3s; }
+  .mobile-menu {
+    display: none; position: fixed; top: 70px; left: 0; right: 0;
+    background: var(--dark); z-index: 99; flex-direction: column;
+    padding: 1rem; gap: 0.5rem; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu .nav-btn { width: 100%; text-align: left; padding: 0.9rem 1.2rem; font-size: 1rem; opacity: 1; border: 1px solid rgba(255,255,255,0.1); }
+  .mobile-menu .nav-btn.active { background: var(--gold); color: var(--dark); }
+
+  @media (max-width: 768px) {
+    nav { display: none; }
+    .hamburger { display: flex; }
+    .sync-indicator span { display: none; }
+  }
+
   main { max-width: 1500px; margin: 0 auto; padding: 2rem; }
   .view { display: none; }
   .view.active { display: block; }
@@ -178,8 +196,10 @@
     .setup-grid { grid-template-columns: 1fr; }
     header { padding: 0 1rem; }
     .logo { font-size: 1.1rem; }
-    nav { gap: 0.2rem; }
-    .nav-btn { padding: 0.35rem 0.6rem; font-size: 0.72rem; }
+    .week-controls { gap: 0.5rem; }
+    .week-display { font-size: 1.1rem; }
+    .btn { padding: 0.55rem 0.9rem; font-size: 0.82rem; }
+    .modal { padding: 1.5rem; }
   }
 </style>
 </head>
@@ -204,8 +224,18 @@
       <button class="nav-btn" onclick="showView('week',this)">📅 Wochenplan</button>
       <button class="nav-btn" onclick="showView('overview',this)">🗺 Raumübersicht</button>
     </nav>
+    <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </header>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobile-menu">
+  <button class="nav-btn active" onclick="showView('setup',this);closeMobileMenu()">⚙ Einrichtung</button>
+  <button class="nav-btn" onclick="showView('week',this);closeMobileMenu()">📅 Wochenplan</button>
+  <button class="nav-btn" onclick="showView('overview',this);closeMobileMenu()">🗺 Raumübersicht</button>
+</div>
 
 <main>
   <!-- SETUP -->
@@ -637,7 +667,21 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&document.getElementById('modal').classList.contains('open')) saveReservation();
 });
 
-// ===== TOAST =====
+window.toggleMobileMenu = function() {
+  document.getElementById('mobile-menu').classList.toggle('open');
+};
+window.closeMobileMenu = function() {
+  document.getElementById('mobile-menu').classList.remove('open');
+};
+
+// Close menu when tapping outside
+document.addEventListener('click', function(e) {
+  const menu = document.getElementById('mobile-menu');
+  const hamburger = document.getElementById('hamburger');
+  if (menu.classList.contains('open') && !menu.contains(e.target) && !hamburger.contains(e.target)) {
+    menu.classList.remove('open');
+  }
+});
 let toastTimer;
 window.showToast = function(msg) {
   const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
