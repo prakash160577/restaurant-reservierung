@@ -40,7 +40,6 @@
   .sync-dot.online { background: #4CAF50; animation: none; opacity: 1; }
   .sync-dot.offline { background: #888; animation: pulse 2s infinite; }
 
-  nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .nav-btn {
     background: none; border: 1px solid transparent; color: var(--cream);
     padding: 0.45rem 1rem; border-radius: 6px; cursor: pointer;
@@ -50,20 +49,32 @@
   .nav-btn:hover { opacity: 1; border-color: var(--gold); color: var(--gold); }
   .nav-btn.active { opacity: 1; background: var(--gold); color: var(--dark); border-color: var(--gold); }
 
-  /* MOBILE NAV */
-  .hamburger { display: none; background: none; border: none; cursor: pointer; padding: 0.4rem; flex-direction: column; gap: 5px; }
-  .hamburger span { display: block; width: 24px; height: 2px; background: var(--cream); border-radius: 2px; transition: all 0.3s; }
+  /* DESKTOP nav */
+  .desktop-nav { display: flex; gap: 0.4rem; }
+
+  /* HAMBURGER */
+  .hamburger {
+    display: none; background: none; border: none; cursor: pointer;
+    padding: 0.5rem; flex-direction: column; justify-content: center; gap: 5px;
+  }
+  .hamburger span { display: block; width: 26px; height: 2px; background: var(--cream); border-radius: 2px; }
+
+  /* MOBILE DROPDOWN */
   .mobile-menu {
     display: none; position: fixed; top: 70px; left: 0; right: 0;
     background: var(--dark); z-index: 99; flex-direction: column;
-    padding: 1rem; gap: 0.5rem; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    padding: 1rem; gap: 0.5rem; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
   }
   .mobile-menu.open { display: flex; }
-  .mobile-menu .nav-btn { width: 100%; text-align: left; padding: 0.9rem 1.2rem; font-size: 1rem; opacity: 1; border: 1px solid rgba(255,255,255,0.1); }
-  .mobile-menu .nav-btn.active { background: var(--gold); color: var(--dark); }
+  .mobile-menu .nav-btn {
+    width: 100%; text-align: left; padding: 1rem 1.2rem;
+    font-size: 1rem; opacity: 1; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+  }
+  .mobile-menu .nav-btn.active { background: var(--gold); color: var(--dark); border-color: var(--gold); }
 
-  @media (max-width: 768px) {
-    nav { display: none; }
+  @media (max-width: 700px) {
+    .desktop-nav { display: none; }
     .hamburger { display: flex; }
     .sync-indicator span { display: none; }
   }
@@ -219,10 +230,10 @@
       <div class="sync-dot" id="sync-dot"></div>
       <span id="sync-label">Verbunden</span>
     </div>
-    <nav>
-      <button class="nav-btn active" onclick="showView('setup',this)">⚙ Einrichtung</button>
+    <nav class="desktop-nav">
+      <button class="nav-btn" onclick="showView('setup',this)">⚙ Einrichtung</button>
       <button class="nav-btn" onclick="showView('week',this)">📅 Wochenplan</button>
-      <button class="nav-btn" onclick="showView('overview',this)">🗺 Raumübersicht</button>
+      <button class="nav-btn active" onclick="showView('overview',this)">🗺 Raumübersicht</button>
     </nav>
     <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()">
       <span></span><span></span><span></span>
@@ -239,7 +250,7 @@
 
 <main>
   <!-- SETUP -->
-  <div class="view active" id="view-setup">
+  <div class="view" id="view-setup">
     <h1>Einrichtung</h1>
     <div class="setup-grid">
       <div>
@@ -291,7 +302,7 @@
   </div>
 
   <!-- OVERVIEW -->
-  <div class="view" id="view-overview">
+  <div class="view active" id="view-overview">
     <h1>Raumübersicht</h1>
     <div id="overview-content"></div>
   </div>
