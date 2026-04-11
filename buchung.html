@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tisch reservieren – Landgasthof Ostermünchen</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5F0E8; --dark: #1A1410; --gold: #C9A84C;
+    --gold-light: #E8D5A3; --warm-gray: #8C8070;
+    --surface: #FEFCF8; --border: #E0D8C8;
+    --shadow: rgba(26,20,16,0.12); --success: #3D7A5E; --danger: #8B2D2D;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  .card {
+    background: var(--surface); border-radius: 20px;
+    width: 100%; max-width: 680px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+  }
+
+  .card-header {
+    background: var(--dark); padding: 2rem 2rem 1.5rem;
+    text-align: center; border-bottom: 2px solid var(--gold);
+  }
+  .logo-text { font-family: 'Playfair Display', serif; color: var(--gold); font-size: 0.75rem; letter-spacing: 0.25em; text-transform: uppercase; margin-bottom: 0.2rem; }
+  .restaurant-name { font-family: 'Playfair Display', serif; color: var(--cream); font-size: 1.8rem; font-weight: 700; letter-spacing: 0.05em; }
+  .restaurant-sub { font-family: 'Playfair Display', serif; color: var(--gold); font-size: 0.95rem; font-style: italic; margin-top: 0.1rem; letter-spacing: 0.1em; }
+  .card-subtitle { color: rgba(255,255,255,0.4); font-size: 0.82rem; margin-top: 0.8rem; }
+
+  .card-body { padding: 1.5rem; }
+
+  /* WEEK NAV */
+  .week-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.2rem;
+  }
+  .week-label { font-family: 'Playfair Display', serif; font-size: 1.1rem; text-align: center; flex: 1; }
+  .week-label small { font-family: 'DM Sans', sans-serif; font-size: 0.8rem; color: var(--warm-gray); display: block; margin-top: 0.1rem; }
+  .nav-arrow {
+    background: none; border: 1.5px solid var(--border); border-radius: 8px;
+    width: 36px; height: 36px; cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--warm-gray); transition: all 0.2s;
+  }
+  .nav-arrow:hover { border-color: var(--gold); color: var(--gold); }
+  .nav-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* WEEK CALENDAR */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.7rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .day-card {
+    border: 2px solid var(--border); border-radius: 14px;
+    background: var(--cream); overflow: hidden;
+    transition: all 0.2s;
+  }
+  .day-card.closed { opacity: 0.35; }
+  .day-card-head {
+    background: var(--dark); color: var(--cream);
+    padding: 0.6rem 0.8rem; text-align: center;
+  }
+  .day-card-head .d-name { font-family: 'Playfair Display', serif; font-size: 0.95rem; color: var(--gold); }
+  .day-card-head .d-date { font-size: 0.72rem; opacity: 0.55; margin-top: 0.1rem; }
+  .day-card-head.today-head { background: #2A2010; }
+  .today-badge { font-size: 0.6rem; background: var(--gold); color: var(--dark); border-radius: 10px; padding: 0.1rem 0.4rem; margin-left: 0.3rem; font-weight: 600; vertical-align: middle; }
+
+  .slot-rows { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; }
+  .slot-row {
+    border-radius: 8px; padding: 0.5rem 0.6rem;
+    cursor: pointer; transition: all 0.2s;
+    border: 1.5px solid transparent;
+    background: var(--surface);
+  }
+  .slot-row:hover { border-color: var(--gold); background: #FDF8EE; }
+  .slot-row.selected { border-color: var(--gold); background: #FDF8EE; box-shadow: 0 0 0 2px rgba(201,168,76,0.25); }
+  .slot-row.full { background: #F5EEEE; cursor: not-allowed; opacity: 0.6; }
+  .slot-row.full:hover { border-color: transparent; background: #F5EEEE; }
+  .slot-label { font-size: 0.78rem; font-weight: 500; display: flex; align-items: center; gap: 0.3rem; }
+  .slot-avail { font-size: 0.68rem; color: var(--warm-gray); margin-top: 0.15rem; }
+  .slot-avail.none { color: var(--danger); }
+
+  /* PAX + NAME */
+  .booking-panel {
+    background: var(--cream); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 1.2rem; margin-bottom: 1.2rem;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .booking-panel.show { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+  .panel-title { font-family: 'Playfair Display', serif; font-size: 1rem; margin-bottom: 1rem; color: var(--dark); }
+  .selected-summary { font-size: 0.85rem; color: var(--warm-gray); margin-bottom: 1rem; padding-bottom: 0.8rem; border-bottom: 1px dashed var(--border); }
+  .selected-summary strong { color: var(--dark); }
+
+  .pax-row { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+  .pax-label-txt { font-size: 0.78rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--warm-gray); width: 100%; margin-bottom: 0.2rem; }
+  .pax-btn {
+    width: 44px; height: 44px; border: 1.5px solid var(--border);
+    border-radius: 10px; cursor: pointer; font-family: 'Playfair Display', serif;
+    font-size: 1.1rem; background: var(--surface); transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pax-btn:hover { border-color: var(--gold); }
+  .pax-btn.selected { border-color: var(--gold); background: #FDF8EE; box-shadow: 0 0 0 2px rgba(201,168,76,0.2); }
+
+  .field { margin-bottom: 1rem; }
+  .field label { display: block; font-size: 0.78rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warm-gray); margin-bottom: 0.4rem; }
+  .field input {
+    width: 100%; background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 0.7rem 1rem;
+    font-family: 'DM Sans', sans-serif; font-size: 1rem; color: var(--dark);
+    outline: none; transition: border-color 0.2s;
+  }
+  .field input:focus { border-color: var(--gold); }
+
+  .btn-submit {
+    width: 100%; padding: 1rem; border-radius: 10px; border: none;
+    background: var(--gold); color: var(--dark);
+    font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.03em;
+  }
+  .btn-submit:hover { background: #B8962E; }
+  .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* SUCCESS OVERLAY */
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(26,20,16,0.75); z-index: 100;
+    align-items: center; justify-content: center; padding: 1.5rem;
+  }
+  .overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+  .success-box {
+    background: var(--surface); border-radius: 20px;
+    padding: 2.5rem 2rem; max-width: 420px; width: 100%;
+    text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .success-icon { font-size: 3.5rem; margin-bottom: 1rem; }
+  .success-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--success); margin-bottom: 0.6rem; }
+  .success-msg { color: var(--warm-gray); font-size: 0.92rem; line-height: 1.7; margin-bottom: 1.2rem; }
+  .success-note { background: #EDF5F0; border: 1px solid #C0DDD0; border-radius: 12px; padding: 1rem; font-size: 0.85rem; color: #2D5E47; line-height: 1.6; margin-bottom: 1.2rem; text-align: left; }
+  .btn-close { background: var(--gold); color: var(--dark); border: none; border-radius: 10px; padding: 0.8rem 2rem; font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+
+  .error-box { background: #FDF0F0; border: 1px solid #DDBBBB; border-radius: 10px; padding: 0.9rem 1rem; color: var(--danger); font-size: 0.88rem; margin-bottom: 1rem; display: none; }
+  .error-box.show { display: block; }
+
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(26,20,16,0.3); border-top-color: var(--dark); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 0.4rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  footer { margin-top: 1.5rem; color: rgba(255,255,255,0.2); font-size: 0.75rem; text-align: center; }
+
+  @media (max-width: 480px) {
+    .card-body { padding: 1rem; }
+    .week-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    <div class="logo-text">Willkommen im</div>
+    <div class="restaurant-name">Landgasthof</div>
+    <div class="restaurant-sub">· Ostermünchen ·</div>
+    <div class="card-subtitle">Wählen Sie Ihren Wunschtag und reservieren Sie direkt online</div>
+  </div>
+
+  <div class="card-body">
+    <div class="week-nav">
+      <button class="nav-arrow" id="btn-prev" onclick="changeWeek(-1)">←</button>
+      <div class="week-label" id="week-label">wird geladen…<small></small></div>
+      <button class="nav-arrow" id="btn-next" onclick="changeWeek(1)">→</button>
+    </div>
+
+    <div class="week-grid" id="week-grid">
+      <div style="color:var(--warm-gray);font-size:0.9rem;grid-column:1/-1;text-align:center;padding:2rem">Kalender wird geladen…</div>
+    </div>
+
+    <!-- BOOKING PANEL -->
+    <div class="booking-panel" id="booking-panel">
+      <div class="panel-title">Reservierung vervollständigen</div>
+      <div class="selected-summary" id="selected-summary"></div>
+
+      <div class="pax-label-txt">Anzahl der Personen</div>
+      <div class="pax-row" id="pax-row"></div>
+
+      <div class="field">
+        <label>Ihr Name *</label>
+        <input type="text" id="guest-name" placeholder="Vor- und Nachname" oninput="checkReady()">
+      </div>
+      <div class="field">
+        <label>Anmerkung (optional)</label>
+        <input type="text" id="guest-note" placeholder="z.B. Geburtstag, Kinderstuhl, Allergie…">
+      </div>
+
+      <div class="error-box" id="error-box"></div>
+      <button class="btn-submit" id="btn-submit" onclick="submitReservation()" disabled>Jetzt reservieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="success-box">
+    <div class="success-icon">🎉</div>
+    <div class="success-title">Vielen Dank!</div>
+    <div class="success-msg" id="success-msg"></div>
+    <div class="success-note">
+      📞 Sollten Sie weitere Fragen haben oder Ihre Reservierung ändern möchten, erreichen Sie uns gerne telefonisch. Unsere Kontaktdaten finden Sie im Impressum unserer Webseite.
+    </div>
+    <button class="btn-close" onclick="closeSuccess()">Schließen</button>
+  </div>
+</div>
+
+<footer>Landgasthof Ostermünchen · Online-Reservierung</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC8haQiMq0VvIKxdlcPR4WCIarPIZoukM0",
+  authDomain: "reservierung-9e385.firebaseapp.com",
+  projectId: "reservierung-9e385",
+  storageBucket: "reservierung-9e385.firebasestorage.app",
+  messagingSenderId: "314388602044",
+  appId: "1:314388602044:web:53b7718c92450ae642c4b9"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+const DOC = doc(db, "restaurant", "main");
+
+const DAYS_LONG  = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+const DAYS_SHORT = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+
+let appState = null;
+let weekOffset = 0;
+let selected = { dateStr: null, dayIndex: null, slot: null, pax: null };
+
+function formatDate(d) { return d.toISOString().slice(0,10); }
+function isToday(d) { return formatDate(d) === formatDate(new Date()); }
+
+function getWeekDates(offset) {
+  const now = new Date(); const day = now.getDay();
+  const mon = new Date(now);
+  mon.setDate(now.getDate() - (day===0?6:day-1) + offset*7);
+  mon.setHours(0,0,0,0);
+  return Array.from({length:7}, (_,i) => { const d=new Date(mon); d.setDate(mon.getDate()+i); return d; });
+}
+
+function getKW(date) {
+  const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+  const dn=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-dn);
+  const ys=new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  return Math.ceil((((d-ys)/86400000)+1)/7);
+}
+
+function freeTables(dateStr, slot) {
+  const all = (appState.rooms||[]).flatMap(r=>r.tables||[]);
+  return all.filter(t => !appState.reservations[`${t.id}|${dateStr}|${slot}`]);
+}
+
+function totalFreeSeats(dateStr, slot) {
+  return freeTables(dateStr, slot).reduce((s,t) => s+(t.seats||0), 0);
+}
+
+function maxSingleTable(dateStr, slot) {
+  const ft = freeTables(dateStr, slot);
+  return ft.length ? Math.max(...ft.map(t=>t.seats||0)) : 0;
+}
+
+async function init() {
+  try {
+    const snap = await getDoc(DOC);
+    appState = snap.exists() ? snap.data() : {rooms:[],reservations:{},openDays:[false,false,false,true,true,true,true],openSlots:[{mittag:true,abend:true},{mittag:true,abend:true},{mittag:true,abend:true},{mittag:false,abend:true},{mittag:false,abend:true},{mittag:true,abend:true},{mittag:true,abend:true}]};
+    renderWeek();
+  } catch(e) {
+    document.getElementById('week-grid').innerHTML = '<p style="color:var(--danger);grid-column:1/-1;text-align:center;padding:2rem">Fehler beim Laden. Bitte Seite neu laden.</p>';
+  }
+}
+
+function renderWeek() {
+  const dates = getWeekDates(weekOffset);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const kw = getKW(dates[0]);
+  const from = dates[0].toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+  const to   = dates[6].toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+  document.getElementById('week-label').innerHTML = `KW ${kw}<small>${from} – ${to}</small>`;
+  document.getElementById('btn-prev').disabled = weekOffset <= 0;
+
+  const openDays = dates.filter((_,i) => appState.openDays[i]);
+
+  if (!openDays.length) {
+    document.getElementById('week-grid').innerHTML = '<p style="color:var(--warm-gray);grid-column:1/-1;text-align:center;padding:2rem">Diese Woche keine Öffnungszeiten.</p>';
+    return;
+  }
+
+  document.getElementById('week-grid').innerHTML = dates.map((date, di) => {
+    const open = appState.openDays[di];
+    if (!open) return ''; // skip closed days
+    const ds = formatDate(date);
+    const isPast = date < today;
+    const showM = appState.openSlots[di].mittag;
+    const showA = appState.openSlots[di].abend;
+    const freeM = showM ? freeTables(ds,'mittag').length : 0;
+    const freeA = showA ? freeTables(ds,'abend').length : 0;
+    const isT = isToday(date);
+
+    return `<div class="day-card ${isPast?'closed':''}">
+      <div class="day-card-head ${isT?'today-head':''}">
+        <div class="d-name">${DAYS_LONG[di]}${isT?'<span class="today-badge">Heute</span>':''}</div>
+        <div class="d-date">${date.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</div>
+      </div>
+      <div class="slot-rows">
+        ${showM ? `<div class="slot-row ${freeM===0||isPast?'full':''} ${selected.dateStr===ds&&selected.slot==='mittag'?'selected':''}"
+          onclick="${isPast||freeM===0?'':'selectSlot(\''+ds+'\','+di+',\'mittag\')'}" >
+          <div class="slot-label"><span style="color:#F5C842">☀</span> Mittagessen</div>
+          <div class="slot-avail ${freeM===0?'none':''}">
+            ${isPast ? 'Vergangen' : freeM===0 ? 'Ausgebucht' : freeM+' Tisch'+(freeM!==1?'e':'')+' frei'}
+          </div>
+        </div>` : ''}
+        ${showA ? `<div class="slot-row ${freeA===0||isPast?'full':''} ${selected.dateStr===ds&&selected.slot==='abend'?'selected':''}"
+          onclick="${isPast||freeA===0?'':'selectSlot(\''+ds+'\','+di+',\'abend\')'}" >
+          <div class="slot-label">🌙 Abendessen</div>
+          <div class="slot-avail ${freeA===0?'none':''}">
+            ${isPast ? 'Vergangen' : freeA===0 ? 'Ausgebucht' : freeA+' Tisch'+(freeA!==1?'e':'')+' frei'}
+          </div>
+        </div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.changeWeek = function(dir) {
+  if (weekOffset + dir < 0) return;
+  weekOffset += dir;
+  selected = { dateStr:null, dayIndex:null, slot:null, pax:null };
+  document.getElementById('booking-panel').classList.remove('show');
+  renderWeek();
+};
+
+window.selectSlot = function(ds, di, slot) {
+  selected.dateStr = ds;
+  selected.dayIndex = di;
+  selected.slot = slot;
+  selected.pax = null;
+  renderWeek();
+  renderBookingPanel();
+};
+
+function renderBookingPanel() {
+  const ds = selected.dateStr, slot = selected.slot, di = selected.dayIndex;
+  const dateObj = new Date(ds+'T12:00:00');
+  const dateStr = dateObj.toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'long'});
+  const slotLabel = slot==='mittag' ? '☀ Mittagessen' : '🌙 Abendessen';
+  const totalSeats = totalFreeSeats(ds, slot);
+
+  document.getElementById('selected-summary').innerHTML =
+    `<strong>${dateStr} · ${slotLabel}</strong><br>Noch bis zu <strong>${totalSeats} Plätze</strong> verfügbar`;
+
+  // PAX buttons 1–20
+  const paxRow = document.getElementById('pax-row');
+  paxRow.innerHTML = Array.from({length:20},(_,i)=>i+1).map(n => {
+    const avail = n <= totalSeats;
+    return `<button class="pax-btn ${!avail?'':''}${selected.pax===n?' selected':''}"
+      style="${!avail?'opacity:0.3;cursor:not-allowed':''}"
+      onclick="${avail?'selectPax('+n+')':''}">
+      ${n}
+    </button>`;
+  }).join('');
+
+  document.getElementById('booking-panel').classList.add('show');
+  document.getElementById('guest-name').value = '';
+  document.getElementById('guest-note').value = '';
+  document.getElementById('btn-submit').disabled = true;
+
+  // Scroll to panel
+  setTimeout(() => document.getElementById('booking-panel').scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
+}
+
+window.selectPax = function(n) {
+  selected.pax = n;
+  // re-render pax buttons
+  const ds = selected.dateStr, slot = selected.slot;
+  const totalSeats = totalFreeSeats(ds, slot);
+  document.getElementById('pax-row').innerHTML = Array.from({length:20},(_,i)=>i+1).map(num => {
+    const avail = num <= totalSeats;
+    return `<button class="pax-btn${selected.pax===num?' selected':''}"
+      style="${!avail?'opacity:0.3;cursor:not-allowed':''}"
+      onclick="${avail?'selectPax('+num+')':''}">
+      ${num}
+    </button>`;
+  }).join('');
+  checkReady();
+};
+
+window.checkReady = function() {
+  const name = document.getElementById('guest-name').value.trim();
+  document.getElementById('btn-submit').disabled = !(selected.pax && name);
+};
+
+window.submitReservation = async function() {
+  const btn = document.getElementById('btn-submit');
+  btn.innerHTML = '<span class="spinner"></span> Wird gespeichert…';
+  btn.disabled = true;
+  hideError();
+
+  try {
+    const snap = await getDoc(DOC);
+    if (snap.exists()) appState = snap.data();
+
+    const ds = selected.dateStr, slot = selected.slot, pax = selected.pax;
+    const name = document.getElementById('guest-name').value.trim();
+    const note = document.getElementById('guest-note').value.trim();
+
+    const allT = (appState.rooms||[]).flatMap(r=>r.tables||[]);
+    const ft = allT.filter(t => !appState.reservations[`${t.id}|${ds}|${slot}`]);
+    ft.sort((a,b) => (b.seats||0)-(a.seats||0)); // largest first
+
+    const totalSeats = ft.reduce((s,t)=>s+(t.seats||0),0);
+    if (pax > totalSeats) {
+      showError('Leider sind nicht mehr genug Plätze verfügbar. Bitte wählen Sie einen anderen Termin.');
+      btn.innerHTML = 'Jetzt reservieren'; btn.disabled = false;
+      return;
+    }
+
+    // Assign tables greedily
+    let remaining = pax;
+    const assigned = [];
+    for (const t of ft) {
+      if (remaining <= 0) break;
+      const take = Math.min(remaining, t.seats||0);
+      assigned.push({table: t, pax: take});
+      remaining -= take;
+    }
+
+    for (const {table, pax: p} of assigned) {
+      const key = `${table.id}|${ds}|${slot}`;
+      appState.reservations[key] = { name, pax: p, note, online: true };
+    }
+    await setDoc(DOC, appState);
+
+    // Build success message
+    const dateObj = new Date(ds+'T12:00:00');
+    const dateLabel = dateObj.toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+    const slotLabel = slot==='mittag' ? '☀ Mittagessen' : '🌙 Abendessen';
+    let msg = `Ihre Reservierung für <strong>${pax} Person${pax!==1?'en':''}</strong> am <strong>${dateLabel}</strong> (${slotLabel}) wurde erfolgreich angenommen.`;
+    if (assigned.length > 1) {
+      msg += `<br><br>Da Ihre Gruppe etwas größer ist, werden Sie auf <strong>${assigned.length} Tische</strong> aufgeteilt – unser Team kümmert sich darum, dass Sie zusammensitzen.`;
+    }
+
+    document.getElementById('success-msg').innerHTML = msg;
+    document.getElementById('overlay').classList.add('show');
+
+    // Reset
+    selected = {dateStr:null,dayIndex:null,slot:null,pax:null};
+    document.getElementById('booking-panel').classList.remove('show');
+    renderWeek();
+
+  } catch(e) {
+    showError('Fehler beim Speichern: ' + e.message);
+    btn.innerHTML = 'Jetzt reservieren'; btn.disabled = false;
+  }
+};
+
+window.closeSuccess = function() {
+  document.getElementById('overlay').classList.remove('show');
+};
+
+function showError(msg) { const el=document.getElementById('error-box'); el.innerHTML=msg; el.classList.add('show'); }
+function hideError() { document.getElementById('error-box').classList.remove('show'); }
+
+init();
+</script>
+</body>
+</html>
